@@ -1,4 +1,4 @@
-# Góc ôn bài
+# Thanh Mai's study corner
 
 Trang web học bài, ôn tập bằng thẻ ghi nhớ và làm bài trắc nghiệm. Dùng được trên máy tính và điện thoại.
 

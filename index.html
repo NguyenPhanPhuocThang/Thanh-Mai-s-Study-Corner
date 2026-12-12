@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Góc ôn bài</title>
+<title>Thanh Mai's study corner</title>
 <meta name="claude:search" content="Ứng dụng ôn thi viên chức y tế môn Kiến thức chung: đọc tóm tắt Luật Khám bệnh, chữa bệnh 2023, Luật Bảo hiểm y tế sửa đổi, Nghị định 115/2020 và Luật Viên chức 2025, ôn bằng thẻ ghi nhớ và làm bài trắc nghiệm 4 đáp án có chấm điểm. Dùng được trên máy tính và điện thoại, giao diện màu hồng với nền trái tim mờ. Giống flashcard Anki hoặc phần mềm thi thử trắc nghiệm.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -19,7 +19,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 header{background:var(--blue);color:#fff}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:14px}
 h1{font-size:clamp(24px,4vw,32px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
-h1 span{background:#fff;color:#3b0e2b;padding:0 6px;border-radius:4px}
+h1 span{background:#fff;color:#3b0e2b;padding:0 6px;border-radius:4px;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{height:clamp(64px,9vw,88px);width:auto;flex:none;transform:rotate(-5deg);filter:drop-shadow(0 4px 8px #7a0a4566);margin-block:-6px}
 .pick{display:flex;align-items:center;gap:8px;flex:1 1 260px}
 .pick select{flex:1;min-height:44px;font-size:16px;border-radius:10px;border:0;padding:0 12px;background:#fff;color:#3b0e2b;font-weight:500}
 nav{display:flex;gap:4px}
@@ -131,7 +133,7 @@ textarea{resize:vertical;line-height:1.5}
 <div id="hearts" aria-hidden="true"><svg width="0" height="0" style="position:absolute"><defs><radialGradient id="hg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffd3e8"/><stop offset=".55" stop-color="#ff9fcb"/><stop offset="1" stop-color="#f77fb6"/></radialGradient></defs></svg><svg viewBox="0 0 24 24" style="--x:-6%;--y:4%;--s:26vmax;--b:6px;--o:0.75;--r:-12deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:62%;--y:12%;--s:16vmax;--b:4px;--o:0.7;--r:10deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:18%;--y:30%;--s:14vmax;--b:3px;--o:0.6;--r:-6deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:70%;--y:42%;--s:40vmax;--b:8px;--o:0.8;--r:8deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:-8%;--y:52%;--s:30vmax;--b:7px;--o:0.7;--r:-10deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:42%;--y:66%;--s:22vmax;--b:5px;--o:0.65;--r:4deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:8%;--y:78%;--s:46vmax;--b:9px;--o:0.8;--r:-4deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:80%;--y:80%;--s:20vmax;--b:5px;--o:0.6;--r:14deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:48%;--y:2%;--s:10vmax;--b:3px;--o:0.5;--r:0deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg></div>
 <header>
   <div class="wrap">
-    <h1>Góc <span>ôn bài</span></h1>
+    <div class="brand"><img src="sticker.png" alt="Thanh Mai" width="204" height="308"><h1>Thanh Mai&#39;s <span>study corner</span></h1></div>
     <div class="pick"><select id="deck" aria-label="Chọn bộ bài"></select></div>
     <nav id="nav">
       <a href="#hoc" data-v="hoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>Học bài</a>
