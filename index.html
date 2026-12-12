@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Thanh Mai's study corner</title>
-<meta name="claude:search" content="Ứng dụng ôn thi viên chức y tế môn Kiến thức chung: đọc tóm tắt Luật Khám bệnh, chữa bệnh 2023, Luật Bảo hiểm y tế sửa đổi, Nghị định 115/2020 và Luật Viên chức 2025, ôn bằng thẻ ghi nhớ và làm bài trắc nghiệm 4 đáp án có chấm điểm. Dùng được trên máy tính và điện thoại, giao diện hồng đậm và trắng với nền trái tim mờ. Giống flashcard Anki hoặc phần mềm thi thử trắc nghiệm.">
+<meta name="claude:search" content="Ứng dụng ôn thi viên chức y tế môn Kiến thức chung về Luật Khám bệnh, chữa bệnh 2023, Luật Bảo hiểm y tế sửa đổi, Nghị định 115/2020 và Luật Viên chức 2025, ôn bằng thẻ ghi nhớ và làm bài trắc nghiệm 4 đáp án có chấm điểm. Dùng được trên máy tính và điện thoại, giao diện hồng đậm và trắng với nền trái tim mờ. Giống flashcard Anki hoặc phần mềm thi thử trắc nghiệm.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -337,9 +337,8 @@ function render(){
 function vHoc(m,d){
   const c=counts(d);if(S.shown.split(':')[0]!==d.id)S.hlim=30;S.shown=shownKey(d);
   m.innerHTML=`<h2>${esc(d.title)}</h2>
-  <p class="sub">${d.sample?'Bộ câu hỏi có sẵn, soạn từ tài liệu ôn thi. ':''}${d.notes&&d.notes.trim()?'Đọc ghi chú, rồi chuyển sang ôn tập hoặc làm trắc nghiệm.':'Chạm vào thẻ để xem đáp án, rồi chọn Em nhớ rồi hoặc Em chưa nhớ.'}</p>
-  ${d.notes&&d.notes.trim()?`<div class="sheet ruled notes">${notesHTML(d.notes)}</div>
-  <div class="row" style="margin-top:16px"><button class="btn pri" data-go="on-tap" id="hdue">Ôn tập ${c.due} thẻ</button><button class="btn hi" data-go="trac-nghiem">Làm trắc nghiệm</button></div>`:`<div id="hrev"></div>`}
+  <p class="sub">${d.sample?'Bộ câu hỏi có sẵn, soạn từ tài liệu ôn thi. ':''}Chạm vào thẻ để xem đáp án, rồi chọn Em nhớ rồi hoặc Em chưa nhớ.</p>
+  <div id="hrev"></div>
   <h3>Câu hỏi trong bộ (${c.n})</h3>
   <div id="hcards"></div>`;
   if($('#hrev'))vOn($('#hrev'),d,true);
