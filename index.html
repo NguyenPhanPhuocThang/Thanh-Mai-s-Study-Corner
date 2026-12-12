@@ -378,10 +378,15 @@ function attach(d,path){
 }
 
 /* ---------- Dữ liệu tiện dụng ---------- */
+/* Bộ gộp (from: danh sách bộ con) lấy câu hỏi từ các bộ con; bộ con (part) không hiện riêng. */
+let DC={k:null,v:[]};
 function decks(){
-  const own=Object.values(S.own).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const k=Object.values(S.own).map(d=>d.id+':'+(d.updated||0)).join()+'|'+S.hidden.join();
+  if(DC.k===k)return DC.v;
+  const own=Object.values(S.own).filter(d=>!d.part).sort((a,b)=>(b.updated||0)-(a.updated||0))
+    .map(d=>Array.isArray(d.from)?{...d,cards:d.from.flatMap(i=>(S.own[i]&&S.own[i].cards)||[]),ref:true}:d);
   const sm=SAMPLES.filter(s=>!S.own[s.id]&&!S.hidden.includes(s.id)).map(s=>({...s,sample:true}));
-  return [...own,...sm];
+  DC={k,v:[...own,...sm]};return DC.v;
 }
 function deck(){const all=decks();return all.find(d=>d.id===S.cur)||all[0]||null}
 const prog=id=>S.prog[id]||(S.prog[id]={});
@@ -577,7 +582,7 @@ function vBo(m){
   <input type="file" id="impf" accept=".json,application/json" hidden>
   <div class="decks"><button class="sheet new" data-a="newdeck">+ Tạo bộ bài mới</button>${all.map(d=>{const c=counts(d);return `<div class="sheet deck"><h3>${esc(d.title)}${d.sample?'<span class="pill">Có sẵn</span>':''}</h3>
   <div class="meta">${c.n} thẻ · ${c.known} đã thuộc · ${c.due} cần ôn</div><div class="bar"><i class="ok" style="width:${c.n?c.known/c.n*100:0}%"></i></div>
-  <div class="row"><button class="btn pri" data-a="open" data-id="${esc(d.id)}">Học</button><button class="btn" data-a="edit" data-id="${esc(d.id)}">Sửa</button><button class="btn ghost" data-a="del" data-id="${esc(d.id)}">${d.sample?'Ẩn':'Xóa'}</button></div></div>`}).join('')}</div>
+  <div class="row"><button class="btn pri" data-a="open" data-id="${esc(d.id)}">Học</button>${d.ref?'':`<button class="btn" data-a="edit" data-id="${esc(d.id)}">Sửa</button>`}<button class="btn ghost" data-a="del" data-id="${esc(d.id)}">${d.sample?'Ẩn':'Xóa'}</button></div></div>`}).join('')}</div>
   ${S.hidden.length?`<p class="small" style="margin-top:16px">Đã ẩn ${S.hidden.length} bộ có sẵn. <button class="btn ghost" data-a="unhide">Hiện lại</button></p>`:''}`;
 }
 function vEdit(m){
@@ -635,10 +640,12 @@ $('#main').addEventListener('change',async e=>{
     let n=0,k=0;
     for(const x of data){
       if(!x||!Array.isArray(x.cards))continue;
+      const from=Array.isArray(x.from)?x.from.filter(i=>/^[\w-]{1,60}$/.test(i)).slice(0,50):null;
       const cards=x.cards.filter(c=>c&&str(c.q)&&str(c.a)).map(c=>{const o={id:str(c.id)||rid(),q:str(c.q),a:str(c.a),w:Array.isArray(c.w)?c.w.map(str).filter(Boolean).slice(0,6):[]};if(c.ex)o.ex=str(c.ex);if(Array.isArray(c.o)&&c.o.length<=6)o.o=c.o.map(str);return o});
-      if(!cards.length)continue;
-      const id=/^[\w-]{1,60}$/.test(x.id||'')?x.id:rid();
-      saveDeck({id,title:str(x.title)||'Bộ bài nhập',notes:str(x.notes),cards,updated:Date.now()+n});n++;k+=cards.length;
+      if(!cards.length&&!(from&&from.length))continue;
+      const id=/^[\w-]{1,60}$/.test(x.id||'')?x.id:rid(),dk={id,title:str(x.title)||'Bộ bài nhập',notes:str(x.notes),cards,updated:Date.now()+n};
+      if(from)dk.from=from;if(x.part===true)dk.part=true;
+      saveDeck(dk);if(!dk.part)n++;k+=cards.length;
     }
     if(!n)throw 0;
     toast('Đã nhập '+n+' bộ bài, '+k+' câu hỏi.');renderPicker();render();
@@ -679,7 +686,7 @@ $('#main').addEventListener('click',e=>{
   else if(a==='del'){
     const x=decks().find(z=>z.id===id);if(!x)return;
     if(x.sample){S.hidden.push(id);LS.set('hidden',S.hidden);toast('Đã ẩn bộ có sẵn',()=>{S.hidden=S.hidden.filter(h=>h!==id);LS.set('hidden',S.hidden);refresh()})}
-    else{const copy=JSON.parse(JSON.stringify(x));removeDeck(id);toast('Đã xóa “'+x.title+'”',()=>{saveDeck(copy);refresh()})}
+    else{const ids=[id,...(x.ref?S.own[id].from.filter(i=>S.own[i]):[])],copy=ids.map(i=>JSON.parse(JSON.stringify(S.own[i])));ids.forEach(removeDeck);toast('Đã xóa “'+x.title+'”',()=>{copy.forEach(c=>saveDeck(c));refresh()})}
     refresh();
   }
   else if(a==='unhide'){S.hidden=[];LS.set('hidden',[]);refresh()}
