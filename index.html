@@ -40,7 +40,9 @@ nav svg{width:20px;height:20px;flex:none}
 .stats{background:var(--blue);color:#ffe3ee}
 .stats .wrap{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;padding-top:9px;padding-bottom:10px;font-size:14px}
 .stats b{color:#fff;font-size:19px;font-weight:800;margin-right:3px}
-#sync{margin-left:auto;font-size:13px;opacity:.85}
+#sync{margin-left:auto;font-size:13px}
+#sync .link{background:#fff;color:#7d0f3f;border:0;border-radius:10px;font-weight:700;font-size:13px;min-height:32px;padding:0 10px;margin-left:6px;cursor:pointer}
+#sync #fbout{background:transparent;color:#fff;text-decoration:underline;padding:0 4px}
 main{padding-block:26px 48px}
 #hearts{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;background:#fde2ef url(bg-light-p.webp) center/cover no-repeat}
 @media(orientation:landscape){#hearts{background-image:url(bg-light-l.webp)}}
@@ -241,27 +243,58 @@ function saveSess(key,v){
 }
 function storeRev(){const r=S.rev;if(!r)return;if(r.i>=r.list.length)saveSess('rev:'+r.deck,null);else saveSess('rev:'+r.deck,{deck:r.deck,list:r.list,i:r.i,ok:r.ok,again:r.again,all:r.all,tag:r.tag||''})}
 function storeQuiz(){const Q=S.quiz;if(!Q)return;if(Q.phase!=='q')saveSess('quiz:'+Q.deck,null);else saveSess('quiz:'+Q.deck,{deck:Q.deck,phase:'q',items:Q.items,i:Q.i})}
+/* Firebase: chỉ dùng khi mở ngoài Claude (ví dụ GitHub Pages). Điền cấu hình web app của Firebase vào đây. */
+const FB_CONFIG=null;
+const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+let fbAuth=null;
 async function connect(){
   try{
-    const c=window.claude;if(!c||!c.use)return;
-    const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
-    if(!d||!u)return;
-    const id=await u.id();if(!id)return;
-    db=d;root=db.doc('data/users/'+id+'/hoc');
+    const c=window.claude;
+    if(c&&c.use){
+      const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
+      if(!d||!u)return;
+      const id=await u.id();if(!id)return;
+      attach(d,'data/users/'+id+'/hoc');
+    }else if(FB_CONFIG)await connectFB();
+  }catch(e){S.mode='local';renderStats()}
+}
+async function connectFB(){
+  S.mode='wait';renderStats();
+  for(const f of ['app','auth','firestore'])await loadJs('vendor/firebase-'+f+'-compat.js');
+  const fb=window.firebase;fb.initializeApp(FB_CONFIG);fbAuth=fb.auth();
+  let on=false;
+  fbAuth.onAuthStateChanged(u=>{
+    if(u&&!on){on=true;S.user=u.email||u.displayName||'';attach(fb.firestore(),'users/'+u.uid)}
+    else if(!u){if(on){location.reload();return}S.mode='login';renderStats()}
+  });
+}
+async function fbLogin(){
+  if(!fbAuth)return;
+  try{await fbAuth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider())}
+  catch(e){if(e&&e.code==='auth/popup-blocked'||e&&e.code==='auth/operation-not-supported-in-this-environment')fbAuth.signInWithRedirect(new window.firebase.auth.GoogleAuthProvider());
+    else if(!(e&&/popup-closed|cancelled-popup/.test(e.code||'')))toast('Chưa đăng nhập được: '+((e&&e.code)||'lỗi không rõ'))}
+}
+function attach(d,path){
+  {
+    db=d;root=db.doc(path);
     S.mode='wait';renderStats();
     const local={own:{...S.own},prog:{...S.prog}};
     let first=true;
     const timer=setTimeout(()=>{if(S.mode==='wait'){S.mode='slow';renderStats()}},10000);
     root.collection('decks').onSnapshot(s=>{
       if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);S.mode='sync';
-        if(s.empty&&Object.keys(local.own).length){Object.values(local.own).forEach(x=>saveDeck(x));Object.keys(local.prog).forEach(k=>{S.prog[k]=local.prog[k];saveProg(k)});return}}
+        if(s.empty&&Object.keys(local.own).length){Object.values(local.own).forEach(x=>saveDeck(x));return}}
       S.own=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data(),id:x.id}]));
       refresh();
     },()=>{clearTimeout(timer);S.mode='err';db=null;renderStats()});
+    let pfirst=true;
     root.collection('progress').onSnapshot(s=>{
       if(s.metadata.fromCache&&s.empty)return;
       const n={};s.docs.forEach(x=>{n[x.id]={...(x.data().cards||{})}});
-      Object.keys(S.prog).forEach(k=>{if(!n[k]&&local.prog[k])n[k]=S.prog[k]});
+      if(pfirst&&!s.metadata.fromCache){pfirst=false;
+        /* Gộp tiến độ đã ôn trên máy này vào dữ liệu đồng bộ: thẻ nào đã có trên mây thì giữ bản trên mây. */
+        for(const k of Object.keys(local.prog)){const cur=n[k]||{},m={...local.prog[k],...cur};
+          if(Object.keys(m).length>Object.keys(cur).length){n[k]=m;S.prog[k]=m;saveProg(k)}}}
       S.prog=n;refresh();
     },()=>{});
     root.collection('sessions').onSnapshot(s=>{
@@ -273,7 +306,7 @@ async function connect(){
       S.res=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data(),id:x.id}]));
       if(S.view==='trac-nghiem'&&(!S.quiz||S.quiz.phase==='setup'))render();
     },()=>{});
-  }catch(e){S.mode='local';renderStats()}
+  }
 }
 
 /* ---------- Dữ liệu tiện dụng ---------- */
@@ -314,7 +347,7 @@ function renderPicker(){
   $('#deck').innerHTML=all.length?all.map(x=>`<option value="${esc(x.id)}"${d&&x.id===d.id?' selected':''}>${esc(x.title)}${x.sample?' (có sẵn)':''}</option>`).join(''):'<option>Chưa có bộ bài</option>';
 }
 function renderStats(){
-  const d=deck(),m={local:'Đang lưu trên trình duyệt này',wait:'Đang kết nối…',slow:'Chưa kết nối được, dữ liệu có thể chưa mới',sync:'Đã đồng bộ giữa máy tính và điện thoại',err:'Mất kết nối, đang lưu tạm trên trình duyệt'}[S.mode];
+  const d=deck(),m={local:'Đang lưu trên trình duyệt này',wait:'Đang kết nối…',slow:'Chưa kết nối được, dữ liệu có thể chưa mới',sync:'Đã đồng bộ giữa máy tính và điện thoại',err:'Mất kết nối, đang lưu tạm trên trình duyệt',login:'Đang lưu trên trình duyệt này'}[S.mode]+(S.mode==='login'?' <button type="button" class="link" id="fbin">Đăng nhập Google để đồng bộ</button>':fbAuth&&S.mode==='sync'?(S.user?' · '+esc(S.user):'')+' <button type="button" class="link" id="fbout">Đăng xuất</button>':'');
   if(!d){$('#stats').innerHTML=`<span id="sync">${m}</span>`;return}
   const c=counts(d);
   $('#stats').innerHTML=`<span><b>${c.n}</b> thẻ</span><span><b>${c.due}</b> cần ôn hôm nay</span><span><b>${c.known}</b> đã thuộc</span><span id="sync">${m}</span>`;
@@ -511,6 +544,7 @@ function toast(msg,undo){
   $('#tmsg').textContent=msg;undoFn=undo||null;$('#tbtn').style.display=undo?'':'none';
   $('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),undo?7000:3000);
 }
+$('#stats').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='fbin')fbLogin();if(t.id==='fbout'&&fbAuth)fbAuth.signOut()});
 $('#tbtn').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('#toast').classList.remove('show')});
 
 /* ---------- Sự kiện ---------- */
