@@ -30,7 +30,7 @@ Mở `index.html` trong trình duyệt hoặc đăng lên GitHub Pages.
 
 - Mở trong Claude: tự đồng bộ theo tài khoản Claude.
 - Mở ngoài Claude khi chưa cấu hình Firebase: dữ liệu lưu trong trình duyệt (localStorage) của từng máy.
-- Mở ngoài Claude khi đã cấu hình Firebase: đăng nhập Google để đồng bộ giữa các máy.
+- Mở ngoài Claude khi đã cấu hình Firebase: trang hiện cửa sổ đăng nhập Google trước khi học, rồi đồng bộ giữa các máy.
 
 ## Đồng bộ bằng Firebase
 

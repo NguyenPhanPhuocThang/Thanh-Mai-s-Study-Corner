@@ -144,6 +144,18 @@ textarea{resize:vertical;line-height:1.5}
 @media(max-width:560px){.ec{grid-template-columns:minmax(0,1fr) auto}.ec .q{grid-column:1}.ec .a,.ec .w,.ec .x{grid-column:1/3}}
 .ec input{min-height:42px}
 .empty{text-align:center;padding:44px 20px}
+#gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#3d0d24a6}
+#gate[hidden]{display:none}
+.gcard{position:relative;width:min(100%,420px);background:var(--paper);color:var(--ink);border-radius:24px;padding:84px 26px 22px;text-align:center;box-shadow:0 24px 60px #1a050f66;margin-top:70px}
+.gcard img{position:absolute;left:50%;top:-78px;height:150px;width:auto;transform:translateX(-50%) rotate(5deg);filter:drop-shadow(0 6px 12px #0005)}
+.gcard h2{margin:0 0 8px}
+.gcard p{margin:0 0 18px;color:var(--mute)}
+.gcard .small{margin:12px 0 0;font-size:13px}
+#gmsg:empty{display:none}
+#gmsg{color:var(--redT);font-weight:600}
+.gbtn{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:14px;border:1px solid var(--line);background:#fff;color:#1f1f1f;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 2px 6px #5a0f301f}
+.gbtn:hover:not(:disabled){border-color:var(--blueT)}
+.gbtn:disabled{opacity:.6;cursor:default}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:#2b1421;color:#fff;padding:10px 12px 10px 16px;border-radius:14px;display:none;align-items:center;gap:12px;z-index:30;max-width:calc(100% - 32px);box-shadow:0 10px 30px #0005}
 #toast.show{display:flex}
 #toast button{background:#ffe3ee;color:#7d0f3f;border:0;border-radius:10px;min-height:36px;padding:0 12px;font-weight:700;cursor:pointer}
@@ -181,6 +193,14 @@ textarea{resize:vertical;line-height:1.5}
   <div class="stats"><div class="wrap" id="stats"></div></div>
 </header>
 <main class="wrap" id="main"><p class="sub">Đang mở…</p></main>
+<div id="gate" hidden><div class="gcard" role="dialog" aria-modal="true" aria-labelledby="gt">
+  <img src="sticker.png" alt="" width="204" height="308">
+  <h2 id="gt">Chào em!</h2>
+  <p>Đăng nhập bằng tài khoản Google để lưu bài và học tiếp trên cả máy tính lẫn điện thoại.</p>
+  <button id="gbtn" class="gbtn" type="button"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>Đăng nhập bằng Google</span></button>
+  <p class="small" id="gmsg" role="status"></p>
+  <p class="small">Nếu đang mở trong Zalo hoặc Messenger, hãy mở bằng Safari hoặc Chrome.</p>
+</div></div>
 <div id="toast" role="status"><span id="tmsg"></span><button id="tbtn" type="button">Hoàn tác</button></div>
 
 <script>
@@ -255,7 +275,7 @@ async function connect(){
       if(!d||!u)return;
       const id=await u.id();if(!id)return;
       attach(d,'data/users/'+id+'/hoc');
-    }else if(FB_CONFIG)await connectFB();
+    }else if(FB_CONFIG){gate('check');try{await connectFB()}catch(e){gate('error')}}
   }catch(e){S.mode='local';renderStats()}
 }
 async function connectFB(){
@@ -264,15 +284,29 @@ async function connectFB(){
   const fb=window.firebase;fb.initializeApp(FB_CONFIG);fbAuth=fb.auth();
   let on=false;
   fbAuth.onAuthStateChanged(u=>{
-    if(u&&!on){on=true;S.user=u.email||u.displayName||'';attach(fb.firestore(),'users/'+u.uid)}
-    else if(!u){if(on){location.reload();return}S.mode='login';renderStats()}
+    if(u&&!on){on=true;S.user=u.email||u.displayName||'';gate(null);attach(fb.firestore(),'users/'+u.uid)}
+    else if(!u){if(on){location.reload();return}S.mode='login';renderStats();gate('login')}
   });
 }
+const GERR={'auth/network-request-failed':'Không có mạng, em thử lại nhé.','auth/unauthorized-domain':'Trang này chưa được cho phép đăng nhập trong Firebase.','auth/operation-not-allowed':'Đăng nhập Google chưa được bật trong Firebase.','auth/configuration-not-found':'Đăng nhập Google chưa được bật trong Firebase.'};
+function gate(st,msg){
+  const g=$('#gate'),b=$('#gbtn');
+  document.querySelector('header').inert=!!st;$('#main').inert=!!st;
+  if(!st){g.hidden=true;return}
+  g.hidden=false;
+  b.disabled=st==='check'||st==='busy';
+  b.querySelector('span').textContent={check:'Đang kiểm tra…',busy:'Đang mở cửa sổ đăng nhập…',error:'Thử lại'}[st]||'Đăng nhập bằng Google';
+  $('#gmsg').textContent=msg||(st==='error'?'Không tải được phần đăng nhập. Kiểm tra mạng rồi thử lại.':'');
+  if(st==='login'||st==='error')b.focus({focusVisible:false});
+}
 async function fbLogin(){
-  if(!fbAuth)return;
-  try{await fbAuth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider())}
-  catch(e){if(e&&e.code==='auth/popup-blocked'||e&&e.code==='auth/operation-not-supported-in-this-environment')fbAuth.signInWithRedirect(new window.firebase.auth.GoogleAuthProvider());
-    else if(!(e&&/popup-closed|cancelled-popup/.test(e.code||'')))toast('Chưa đăng nhập được: '+((e&&e.code)||'lỗi không rõ'))}
+  if(!fbAuth){location.reload();return}
+  gate('busy');
+  const P=new window.firebase.auth.GoogleAuthProvider();
+  try{await fbAuth.signInWithPopup(P)}
+  catch(e){const c=(e&&e.code)||'';
+    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){fbAuth.signInWithRedirect(P);return}
+    gate('login',/popup-closed|cancelled-popup/.test(c)?'':(GERR[c]||'Chưa đăng nhập được ('+(c||'lỗi không rõ')+').'))}
 }
 function attach(d,path){
   {
@@ -347,7 +381,7 @@ function renderPicker(){
   $('#deck').innerHTML=all.length?all.map(x=>`<option value="${esc(x.id)}"${d&&x.id===d.id?' selected':''}>${esc(x.title)}${x.sample?' (có sẵn)':''}</option>`).join(''):'<option>Chưa có bộ bài</option>';
 }
 function renderStats(){
-  const d=deck(),m={local:'Đang lưu trên trình duyệt này',wait:'Đang kết nối…',slow:'Chưa kết nối được, dữ liệu có thể chưa mới',sync:'Đã đồng bộ giữa máy tính và điện thoại',err:'Mất kết nối, đang lưu tạm trên trình duyệt',deny:'Firebase chưa cho phép lưu (kiểm tra Rules), đang lưu tạm trên trình duyệt',login:'Đang lưu trên trình duyệt này'}[S.mode]+(S.mode==='login'?' <button type="button" class="link" id="fbin">Đăng nhập Google để đồng bộ</button>':fbAuth&&S.mode==='sync'?(S.user?' · '+esc(S.user):'')+' <button type="button" class="link" id="fbout">Đăng xuất</button>':'');
+  const d=deck(),m={local:'Đang lưu trên trình duyệt này',wait:'Đang kết nối…',slow:'Chưa kết nối được, dữ liệu có thể chưa mới',sync:'Đã đồng bộ giữa máy tính và điện thoại',err:'Mất kết nối, đang lưu tạm trên trình duyệt',deny:'Firebase chưa cho phép lưu (kiểm tra Rules), đang lưu tạm trên trình duyệt',login:'Chưa đăng nhập'}[S.mode]+(fbAuth&&S.mode==='sync'?(S.user?' · '+esc(S.user):'')+' <button type="button" class="link" id="fbout">Đăng xuất</button>':'');
   if(!d){$('#stats').innerHTML=`<span id="sync">${m}</span>`;return}
   const c=counts(d);
   $('#stats').innerHTML=`<span><b>${c.n}</b> thẻ</span><span><b>${c.due}</b> cần ôn hôm nay</span><span><b>${c.known}</b> đã thuộc</span><span id="sync">${m}</span>`;
@@ -544,7 +578,8 @@ function toast(msg,undo){
   $('#tmsg').textContent=msg;undoFn=undo||null;$('#tbtn').style.display=undo?'':'none';
   $('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),undo?7000:3000);
 }
-$('#stats').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='fbin')fbLogin();if(t.id==='fbout'&&fbAuth)fbAuth.signOut()});
+$('#gbtn').addEventListener('click',fbLogin);
+$('#stats').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='fbout'&&fbAuth)fbAuth.signOut()});
 $('#tbtn').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('#toast').classList.remove('show')});
 
 /* ---------- Sự kiện ---------- */
