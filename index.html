@@ -93,6 +93,10 @@ h3{font-size:19px;margin:22px 0 6px}
 .opt:disabled{cursor:default}
 .fb{margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--soft)}
 .fb.good b{color:var(--okT)}.fb.bad b{color:var(--redT)}
+.fb.bad{display:flex;align-items:center;gap:14px}
+.oops{height:clamp(96px,16vw,130px);width:auto;flex:none;transform:rotate(-4deg);filter:drop-shadow(0 4px 8px #7a0a4555);animation:pop .4s ease-out}
+@keyframes pop{from{transform:rotate(-4deg) scale(.4);opacity:0}70%{transform:rotate(-4deg) scale(1.08)}to{transform:rotate(-4deg) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.oops{animation:none}}
 .big{font-size:clamp(56px,10vw,96px);font-weight:800;line-height:1;letter-spacing:-.03em}
 .split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
@@ -403,7 +407,7 @@ function vThi(m,d){
   <div class="bar"><i style="width:${(Q.i+(done?1:0))/Q.items.length*100}%"></i></div>
   <div class="sheet ruled qtext" style="margin-top:12px">${esc(it.q)}</div>
   <div class="opts">${it.opts.map((o,k)=>`<button class="opt${done&&k===it.ans?' right':''}${done&&k===it.pick&&!ok?' wrong':''}" data-pick="${k}"${done?' disabled':''}><b>${'ABCD'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>
-  ${done?`<div class="fb ${ok?'good':'bad'}"><b>${ok?'Chính xác!':'Chưa đúng.'}</b> ${ok?'':'Đáp án đúng: '+esc(it.opts[it.ans])+'. '}${esc(it.ex)}</div>
+  ${done?`<div class="fb ${ok?'good':'bad'}">${ok?'':'<img class="oops" src="sticker-sai.png" alt="" width="249" height="300">'}<div><b>${ok?'Chính xác!':'Chưa đúng.'}</b> ${ok?'':'Đáp án đúng: '+esc(it.opts[it.ans])+'. '}${esc(it.ex)}</div></div>
   <div style="margin-top:14px"><button class="btn pri" data-a="qnext" id="qnext">${Q.i+1<Q.items.length?'Câu tiếp theo':'Xem kết quả'}</button></div>`:'<p class="small" style="margin-top:12px">Phím 1–4 hoặc A–D để chọn trên máy tính.</p>'}`;
   if(done)$('#qnext').focus();
 }
