@@ -36,9 +36,14 @@ main{padding-block:22px 40px}
 .sbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .sbar .btn{flex:none;white-space:nowrap}
 .resume{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;border:2px solid var(--blue)}
-#hearts{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(170deg,light-dark(#fff0f7,#3a1030),light-dark(#fbd3e6,#220818))}
-#hearts svg{position:absolute;width:var(--s);left:var(--x);top:var(--y);filter:blur(var(--b));opacity:var(--o);transform:rotate(var(--r))}
-:root[data-theme=dark] #hearts svg{opacity:calc(var(--o)*.45)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #hearts svg{opacity:calc(var(--o)*.45)}}
+#hearts{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#fde2ef url(bg-light-p.webp) center/cover no-repeat}
+@media(orientation:landscape){#hearts{background-image:url(bg-light-l.webp)}}
+:root[data-theme=dark] #hearts{background-color:#2a0c20;background-image:url(bg-dark-p.webp)}
+@media(orientation:landscape){:root[data-theme=dark] #hearts{background-image:url(bg-dark-l.webp)}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #hearts{background-color:#2a0c20;background-image:url(bg-dark-p.webp)}}
+@media(prefers-color-scheme:dark) and (orientation:landscape){:root:not([data-theme=light]) #hearts{background-image:url(bg-dark-l.webp)}}
+.list .item{content-visibility:auto;contain-intrinsic-size:auto 120px}
+.notes li,.notes p{content-visibility:auto;contain-intrinsic-size:auto 102px}
 h2{font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}
 h3{font-size:19px;margin:22px 0 6px}
 .sub{color:var(--mute);margin:0 0 18px}
@@ -138,7 +143,7 @@ textarea{resize:vertical;line-height:1.5}
 </style>
 </head>
 <body>
-<div id="hearts" aria-hidden="true"><svg width="0" height="0" style="position:absolute"><defs><radialGradient id="hg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffd3e8"/><stop offset=".55" stop-color="#ff9fcb"/><stop offset="1" stop-color="#f77fb6"/></radialGradient></defs></svg><svg viewBox="0 0 24 24" style="--x:-6%;--y:4%;--s:26vmax;--b:6px;--o:0.75;--r:-12deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:62%;--y:12%;--s:16vmax;--b:4px;--o:0.7;--r:10deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:18%;--y:30%;--s:14vmax;--b:3px;--o:0.6;--r:-6deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:70%;--y:42%;--s:40vmax;--b:8px;--o:0.8;--r:8deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:-8%;--y:52%;--s:30vmax;--b:7px;--o:0.7;--r:-10deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:42%;--y:66%;--s:22vmax;--b:5px;--o:0.65;--r:4deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:8%;--y:78%;--s:46vmax;--b:9px;--o:0.8;--r:-4deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:80%;--y:80%;--s:20vmax;--b:5px;--o:0.6;--r:14deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" style="--x:48%;--y:2%;--s:10vmax;--b:3px;--o:0.5;--r:0deg"><path fill="url(#hg)" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.5 5.8 4.1 8.1 3.9 10 5.2 12 7.4c2-2.2 3.9-3.5 6.2-3.3C22 4.5 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg></div>
+<div id="hearts" aria-hidden="true"></div>
 <header>
   <div class="wrap">
     <div class="brand"><h1>Thanh Mai&#39;s <span>study corner</span></h1><img src="sticker.png" alt="Thanh Mai" width="204" height="308"></div>
@@ -172,7 +177,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const LS={get(k,d){try{const v=localStorage.getItem('gob.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('gob.'+k,JSON.stringify(v))}catch{}}};
 
 /* ---------- Trạng thái ---------- */
-const S={own:LS.get('own',{}),prog:LS.get('prog',{}),res:LS.get('res',{}),hidden:LS.get('hidden',[]),sess:LS.get('sess',{}),cur:LS.get('cur',null),view:'hoc',rev:null,quiz:null,qset:{n:10,mode:'all'},hf:'all',edit:null,mode:'local'};
+const S={own:LS.get('own',{}),prog:LS.get('prog',{}),res:LS.get('res',{}),hidden:LS.get('hidden',[]),sess:LS.get('sess',{}),cur:LS.get('cur',null),view:'hoc',rev:null,quiz:null,qset:{n:10,mode:'all'},hf:'all',hlim:30,shown:'',edit:null,mode:'local'};
 
 /* ---------- Lưu trữ: db (đồng bộ) hoặc trình duyệt ---------- */
 let db=null,root=null;
@@ -266,7 +271,9 @@ function counts(d){
 
 /* ---------- Hiển thị ghi chú ---------- */
 function inline(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>')}
-function notesHTML(t){
+const NC=new Map();
+function notesHTML(t){if(NC.has(t))return NC.get(t);const r=notesHTML0(t);NC.set(t,r);return r}
+function notesHTML0(t){
   const out=[];let ul=null,para=[];
   const flush=()=>{if(para.length){out.push('<p>'+para.map(inline).join('<br>')+'</p>');para=[]}if(ul){out.push('<ul>'+ul.join('')+'</ul>');ul=null}};
   String(t||'').split('\n').forEach(l=>{
@@ -292,7 +299,12 @@ function renderStats(){
   $('#stats').innerHTML=`<span><b>${c.n}</b> thẻ</span><span><b>${c.due}</b> cần ôn hôm nay</span><span><b>${c.known}</b> đã thuộc</span><span id="sync">${m}</span>`;
 }
 function setNav(){document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===S.view))}
-function refresh(){renderPicker();renderStats();if(S.view==='bo-bai'&&S.edit)return;if(S.view==='on-tap'&&S.rev&&S.rev.list.length)return;if(S.view==='trac-nghiem'&&S.quiz&&S.quiz.phase!=='setup')return;render()}
+const shownKey=d=>d.id+':'+(d.updated||0)+':'+d.cards.length;
+function refresh(){renderPicker();renderStats();if(S.view==='bo-bai'&&S.edit)return;if(S.view==='on-tap'&&S.rev&&S.rev.list.length)return;if(S.view==='trac-nghiem'&&S.quiz&&S.quiz.phase!=='setup')return;
+  const d=deck();if(S.view==='hoc'&&d&&$('#hcards')&&S.shown===shownKey(d)){hLight(d);return}
+  render()}
+function hLight(d){hCards(d);const b=$('#hdue');if(b)b.textContent='Ôn tập '+counts(d).due+' thẻ'}
+function revRender(){const d=deck();if(S.view==='hoc'&&$('#hrev')){vOn($('#hrev'),d,true);renderStats();hLight(d)}else render()}
 function render(){
   setNav();renderStats();
   const d=deck(),m=$('#main');
@@ -302,11 +314,11 @@ function render(){
 
 /* ---------- Học bài ---------- */
 function vHoc(m,d){
-  const c=counts(d),p=S.prog[d.id]||{};
+  const c=counts(d);if(S.shown.split(':')[0]!==d.id)S.hlim=30;S.shown=shownKey(d);
   m.innerHTML=`<h2>${esc(d.title)}</h2>
   <p class="sub">${d.sample?'Bộ câu hỏi có sẵn, soạn từ tài liệu ôn thi. ':''}${d.notes&&d.notes.trim()?'Đọc ghi chú, rồi chuyển sang ôn tập hoặc làm trắc nghiệm.':'Chạm vào thẻ để xem đáp án, rồi chọn Em nhớ rồi hoặc Em chưa nhớ.'}</p>
   ${d.notes&&d.notes.trim()?`<div class="sheet ruled notes">${notesHTML(d.notes)}</div>
-  <div class="row" style="margin-top:16px"><button class="btn pri" data-go="on-tap">Ôn tập ${c.due} thẻ</button><button class="btn hi" data-go="trac-nghiem">Làm trắc nghiệm</button></div>`:`<div id="hrev"></div>`}
+  <div class="row" style="margin-top:16px"><button class="btn pri" data-go="on-tap" id="hdue">Ôn tập ${c.due} thẻ</button><button class="btn hi" data-go="trac-nghiem">Làm trắc nghiệm</button></div>`:`<div id="hrev"></div>`}
   <h3>Câu hỏi trong bộ (${c.n})</h3>
   <div id="hcards"></div>`;
   if($('#hrev'))vOn($('#hrev'),d,true);
@@ -321,7 +333,8 @@ function hCards(d){
   const f=(k,l,dot)=>`<button type="button" data-hf="${k}" class="${S.hf===k?'on':''}" aria-pressed="${S.hf===k}">${dot}${l} (${n[k]})</button>`;
   box.innerHTML=`<div class="seg">${f('all','Tất cả','')}${f('new','Chưa học','<span class="dot"></span>')}${f('learning','Đang nhớ','<span class="dot b1"></span>')}${f('known','Đã thuộc','<span class="dot b4"></span>')}</div>
   ${list.length&&S.hf!=='all'?`<div class="row" style="margin-top:10px"><button class="btn pri" data-a="revsel">Ôn ${list.length} thẻ này</button></div>`:''}
-  <div class="list">${list.map(x=>{const b=(p[x.id]||{}).b||0;return `<div class="item"><div class="q"><span class="dot b${b}"></span>${esc(x.q)}</div><div class="a">${esc(x.a)}</div>${x.ex?`<div class="small">${esc(x.ex)}</div>`:''}</div>`}).join('')||`<p class="small">${d.cards.length?'Không có câu nào ở mục này.':'Chưa có câu hỏi.'}</p>`}</div>`;
+  <div class="list">${list.slice(0,S.hlim).map(x=>{const b=(p[x.id]||{}).b||0;return `<div class="item"><div class="q"><span class="dot b${b}"></span>${esc(x.q)}</div><div class="a">${esc(x.a)}</div>${x.ex?`<div class="small">${esc(x.ex)}</div>`:''}</div>`}).join('')||`<p class="small">${d.cards.length?'Không có câu nào ở mục này.':'Chưa có câu hỏi.'}</p>`}</div>
+  ${list.length>S.hlim?`<div class="row" style="margin-top:12px;justify-content:center"><button class="btn" data-a="hmore">Xem thêm (còn ${list.length-S.hlim} câu)</button></div>`:''}`;
 }
 
 /* ---------- Ôn tập (thẻ ghi nhớ) ---------- */
@@ -360,7 +373,7 @@ function rate(good){
   const r=S.rev,d=deck(),id=r.list[r.i],p=prog(d.id),x={...(p[id]||{b:0})};
   if(good){x.b=Math.min(5,(x.b||0)+1);x.d=inDays(GAP[x.b]);r.ok++}
   else{x.b=1;x.d=today();r.again++;r.list.push(id)}
-  p[id]=x;saveProg(d.id);r.i++;r.flip=false;storeRev();render();
+  p[id]=x;saveProg(d.id);r.i++;r.flip=false;storeRev();revRender();
 }
 
 /* ---------- Trắc nghiệm ---------- */
@@ -484,15 +497,16 @@ $('#tbtn').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('#toas
 $('#deck').addEventListener('change',e=>{S.cur=e.target.value;LS.set('cur',S.cur);S.rev=null;if(S.quiz&&S.quiz.deck!==S.cur)S.quiz=null;render()});
 $('#main').addEventListener('click',e=>{
   const t=e.target.closest('[data-a],[data-go],[data-pick],[data-n],[data-mode],[data-hf]');
-  if(!t){if(e.target.closest('#fc')&&S.rev&&!S.rev.flip){S.rev.flip=true;render()}return}
+  if(!t){if(e.target.closest('#fc')&&S.rev&&!S.rev.flip){S.rev.flip=true;revRender()}return}
   const d=deck();
   if(t.dataset.go){location.hash=t.dataset.go;return}
   if(t.dataset.pick!=null){pick(+t.dataset.pick);return}
   if(t.dataset.n){S.qset.n=t.dataset.n==='all'?'all':+t.dataset.n;render();return}
   if(t.dataset.mode){S.qset.mode=t.dataset.mode;render();return}
-  if(t.dataset.hf){S.hf=t.dataset.hf;hCards(d);return}
+  if(t.dataset.hf){S.hf=t.dataset.hf;S.hlim=30;hCards(d);return}
   const a=t.dataset.a,id=t.dataset.id;
-  if(a==='flip'){S.rev.flip=true;render()}
+  if(a==='flip'){S.rev.flip=true;revRender()}
+  else if(a==='hmore'){S.hlim+=30;hCards(d)}
   else if(a==='good'||a==='again')rate(a==='good');
   else if(a==='revall'){startRev(d,true);render()}
   else if(a==='revsel'){const p=S.prog[d.id]||{},ids=d.cards.filter(x=>stOf((p[x.id]||{}).b||0)===S.hf).map(x=>x.id);S.rev={deck:d.id,list:shuffle(ids),i:0,flip:false,ok:0,again:0,all:true,tag:{new:'thẻ chưa học',learning:'thẻ đang nhớ',known:'thẻ đã thuộc'}[S.hf]};storeRev();location.hash='on-tap'}
@@ -528,11 +542,11 @@ $('#main').addEventListener('click',e=>{
   }
 });
 function buildAll(d){const keep=S.qset;S.qset={n:'all',mode:'all'};const r=buildQuiz(d);S.qset=keep;return r}
-$('#main').addEventListener('keydown',e=>{if(e.target.id==='fc'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.rev.flip=true;render();$('#fc')&&$('#fc').focus()}});
+$('#main').addEventListener('keydown',e=>{if(e.target.id==='fc'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.rev.flip=true;revRender();$('#fc')&&$('#fc').focus()}});
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
   if((S.view==='on-tap'||(S.view==='hoc'&&$('#hrev')))&&S.rev&&S.rev.i<S.rev.list.length){
-    if(e.key===' '&&!S.rev.flip&&e.target.id!=='fc'){e.preventDefault();S.rev.flip=true;render()}
+    if(e.key===' '&&!S.rev.flip&&e.target.id!=='fc'){e.preventDefault();S.rev.flip=true;revRender()}
     else if(S.rev.flip&&(e.key==='1'||e.key==='ArrowLeft'))rate(false);
     else if(S.rev.flip&&(e.key==='2'||e.key==='ArrowRight'))rate(true);
   }
