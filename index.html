@@ -217,7 +217,13 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const today=()=>ymd(new Date());
 const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const LS={get(k,d){try{const v=localStorage.getItem('gob.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('gob.'+k,JSON.stringify(v))}catch{}}};
+/* Người đã đăng nhập Google trên máy này: dữ liệu tạm của mỗi tài khoản để riêng, mở trang là thấy ngay, không chờ kết nối. */
+let fbu=(()=>{try{return window.claude?null:JSON.parse(localStorage.getItem('gob.fbu')||'null')}catch{return null}})();
+let LP=fbu&&fbu.uid?'gob.u.'+fbu.uid+'.':'gob.';
+const LS={get(k,d){try{const v=localStorage.getItem(LP+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(LP+k,JSON.stringify(v))}catch{}}};
+let mt=0;
+function mirror(){if(LP==='gob.')return;clearTimeout(mt);mt=setTimeout(()=>{LS.set('own',S.own);LS.set('prog',S.prog);LS.set('res',S.res);LS.set('sess',S.sess)},300)}
+function loadLocal(){Object.assign(S,{own:LS.get('own',{}),prog:LS.get('prog',{}),res:LS.get('res',{}),hidden:LS.get('hidden',[]),sess:LS.get('sess',{}),cur:LS.get('cur',null),rev:null,quiz:null});renderPicker();render()}
 
 /* ---------- Trạng thái ---------- */
 const S={own:LS.get('own',{}),prog:LS.get('prog',{}),res:LS.get('res',{}),hidden:LS.get('hidden',[]),sess:LS.get('sess',{}),cur:LS.get('cur',null),view:'hoc',rev:null,quiz:null,qset:{n:10,mode:'all'},hf:'all',hlim:30,shown:'',edit:null,mode:'local'};
@@ -239,15 +245,15 @@ async function pump(e){
 }
 function saveDeck(d){
   if(d){S.own[d.id]=d}
-  if(db){put('d'+d.id,root.collection('decks').doc(d.id),JSON.parse(JSON.stringify(d)))}else LS.set('own',S.own);
+  if(db){put('d'+d.id,root.collection('decks').doc(d.id),JSON.parse(JSON.stringify(d)));mirror()}else LS.set('own',S.own);
 }
 function removeDeck(id){
   delete S.own[id];
-  if(db)put('d'+id,root.collection('decks').doc(id),null);else LS.set('own',S.own);
+  if(db){put('d'+id,root.collection('decks').doc(id),null);mirror()}else LS.set('own',S.own);
 }
 function saveProg(id){
   const p=S.prog[id]||{};
-  if(db)put('p'+id,root.collection('progress').doc(id),{cards:p});else LS.set('prog',S.prog);
+  if(db){put('p'+id,root.collection('progress').doc(id),{cards:p});mirror()}else LS.set('prog',S.prog);
 }
 function saveRes(r){
   S.res[r.id]=r;
@@ -255,11 +261,12 @@ function saveRes(r){
   old.forEach(o=>delete S.res[o.id]);
   if(db){put('r'+r.id,root.collection('results').doc(r.id),r);old.forEach(o=>put('r'+o.id,root.collection('results').doc(o.id),null))}
   else LS.set('res',S.res);
+  mirror();
 }
 
 function saveSess(key,v){
   if(v){v=JSON.parse(JSON.stringify(v));v.at=Date.now();S.sess[key]=v}else delete S.sess[key];
-  if(db)put('s'+key,root.collection('sessions').doc(key),v||null);else LS.set('sess',S.sess);
+  if(db){put('s'+key,root.collection('sessions').doc(key),v||null);mirror()}else LS.set('sess',S.sess);
 }
 function storeRev(){const r=S.rev;if(!r)return;if(r.i>=r.list.length)saveSess('rev:'+r.deck,null);else{saveSess('rev:'+r.deck,{deck:r.deck,list:r.list,i:r.i,ok:r.ok,again:r.again,all:r.all,tag:r.tag||''});r.at=S.sess['rev:'+r.deck].at}}
 /* Lượt ôn trên máy khác mới hơn thì đi theo máy đó, để máy tính và điện thoại cùng ở một thẻ. */
@@ -284,17 +291,25 @@ async function connect(){
       if(!d||!u)return;
       const id=await u.id();if(!id)return;
       attach(d,'data/users/'+id+'/hoc');
-    }else if(FB_CONFIG){gate('check');try{await connectFB()}catch(e){gate('error')}}
+    }else if(FB_CONFIG){if(!fbu)gate('check');else S.user=fbu.email||'';try{await connectFB()}catch(e){if(!fbu)gate('error');else{S.mode='err';renderStats()}}}
   }catch(e){S.mode='local';renderStats()}
 }
 async function connectFB(){
   S.mode='wait';renderStats();
-  for(const f of ['app','auth','firestore'])await loadJs('vendor/firebase-'+f+'-compat.js');
+  await loadJs('vendor/firebase-app-compat.js');
+  await Promise.all(['auth','firestore'].map(f=>loadJs('vendor/firebase-'+f+'-compat.js')));
   const fb=window.firebase;fb.initializeApp(FB_CONFIG);fbAuth=fb.auth();
+  const fs=fb.firestore();
+  try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
   let on=false;
   fbAuth.onAuthStateChanged(u=>{
-    if(u&&!on){on=true;S.user=u.email||u.displayName||'';gate(null);attach(fb.firestore(),'users/'+u.uid)}
-    else if(!u){if(on){location.reload();return}S.mode='login';renderStats();gate('login')}
+    if(u&&!on){on=true;S.user=u.email||u.displayName||'';
+      if(!fbu||fbu.uid!==u.uid){fbu={uid:u.uid,email:S.user};try{localStorage.setItem('gob.fbu',JSON.stringify(fbu))}catch(e){}LP='gob.u.'+u.uid+'.';loadLocal()}
+      gate(null);attach(fs,'users/'+u.uid)}
+    else if(!u){
+      if(fbu){fbu=null;try{localStorage.removeItem('gob.fbu')}catch(e){}}
+      if(on){location.reload();return}
+      S.mode='login';renderStats();gate('login')}
   });
 }
 const GERR={'auth/network-request-failed':'Không có mạng, em thử lại nhé.','auth/unauthorized-domain':'Trang này chưa được cho phép đăng nhập trong Firebase.','auth/operation-not-allowed':'Đăng nhập Google chưa được bật trong Firebase.','auth/configuration-not-found':'Đăng nhập Google chưa được bật trong Firebase.'};
@@ -328,7 +343,7 @@ function attach(d,path){
       if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);S.mode='sync';
         if(s.empty&&Object.keys(local.own).length){Object.values(local.own).forEach(x=>saveDeck(x));return}}
       S.own=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data(),id:x.id}]));
-      refresh();
+      mirror();refresh();
     },e=>{clearTimeout(timer);S.mode=e&&e.code==='permission-denied'&&fbAuth?'deny':'err';db=null;renderStats()});
     let pfirst=true;
     root.collection('progress').onSnapshot(s=>{
@@ -338,16 +353,16 @@ function attach(d,path){
         /* Gộp tiến độ đã ôn trên máy này vào dữ liệu đồng bộ: thẻ nào đã có trên mây thì giữ bản trên mây. */
         for(const k of Object.keys(local.prog)){const cur=n[k]||{},m={...local.prog[k],...cur};
           if(Object.keys(m).length>Object.keys(cur).length){n[k]=m;S.prog[k]=m;saveProg(k)}}}
-      S.prog=n;refresh();
+      S.prog=n;mirror();refresh();
     },()=>{});
     root.collection('sessions').onSnapshot(s=>{
       if(s.metadata.fromCache&&s.empty)return;
       S.sess=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data()}]));
-      syncRev();
+      mirror();syncRev();
       if(S.view==='trac-nghiem'&&(!S.quiz||S.quiz.phase==='setup'))render();
     },()=>{});
     root.collection('results').onSnapshot(s=>{
-      S.res=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data(),id:x.id}]));
+      S.res=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data(),id:x.id}]));mirror();
       if(S.view==='trac-nghiem'&&(!S.quiz||S.quiz.phase==='setup'))render();
     },()=>{});
   }
@@ -391,7 +406,7 @@ function renderPicker(){
   $('#deck').innerHTML=all.length?all.map(x=>`<option value="${esc(x.id)}"${d&&x.id===d.id?' selected':''}>${esc(x.title)}${x.sample?' (có sẵn)':''}</option>`).join(''):'<option>Chưa có bộ bài</option>';
 }
 function renderStats(){
-  const d=deck(),m={local:'Đang lưu trên trình duyệt này',wait:'Đang kết nối…',slow:'Chưa kết nối được, dữ liệu có thể chưa mới',sync:'Đã đồng bộ giữa máy tính và điện thoại',err:'Mất kết nối, đang lưu tạm trên trình duyệt',deny:'Firebase chưa cho phép lưu (kiểm tra Rules), đang lưu tạm trên trình duyệt',login:'Chưa đăng nhập'}[S.mode]+(fbAuth&&S.mode==='sync'?(S.user?' · '+esc(S.user):'')+' <button type="button" class="link" id="fbout">Đăng xuất</button>':'');
+  const d=deck(),m={local:'Đang lưu trên trình duyệt này',wait:'Đang đồng bộ…',slow:'Chưa kết nối được, dữ liệu có thể chưa mới',sync:'Đã đồng bộ giữa máy tính và điện thoại',err:'Mất kết nối, đang lưu tạm trên trình duyệt',deny:'Firebase chưa cho phép lưu (kiểm tra Rules), đang lưu tạm trên trình duyệt',login:'Chưa đăng nhập'}[S.mode]+(fbAuth&&S.mode==='sync'?(S.user?' · '+esc(S.user):'')+' <button type="button" class="link" id="fbout">Đăng xuất</button>':'');
   if(!d){$('#stats').innerHTML=`<span id="sync">${m}</span>`;return}
   const c=counts(d);
   $('#stats').innerHTML=`<span><b>${c.n}</b> thẻ</span><span><b>${c.due}</b> cần ôn hôm nay</span><span><b>${c.known}</b> đã thuộc</span><span id="sync">${m}</span>`;
