@@ -33,6 +33,9 @@ nav svg{width:20px;height:20px;flex:none}
 .stats b{color:#fff;font-size:18px}
 #sync{margin-left:auto}
 main{padding-block:22px 40px}
+.sbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.sbar .btn{flex:none;white-space:nowrap}
+.resume{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;border:2px solid var(--blue)}
 #hearts{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(170deg,light-dark(#fff0f7,#3a1030),light-dark(#fbd3e6,#220818))}
 #hearts svg{position:absolute;width:var(--s);left:var(--x);top:var(--y);filter:blur(var(--b));opacity:var(--o);transform:rotate(var(--r))}
 :root[data-theme=dark] #hearts svg{opacity:calc(var(--o)*.45)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #hearts svg{opacity:calc(var(--o)*.45)}}
@@ -164,7 +167,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const LS={get(k,d){try{const v=localStorage.getItem('gob.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('gob.'+k,JSON.stringify(v))}catch{}}};
 
 /* ---------- Trạng thái ---------- */
-const S={own:LS.get('own',{}),prog:LS.get('prog',{}),res:LS.get('res',{}),hidden:LS.get('hidden',[]),cur:LS.get('cur',null),view:'hoc',rev:null,quiz:null,qset:{n:10,mode:'all'},edit:null,mode:'local'};
+const S={own:LS.get('own',{}),prog:LS.get('prog',{}),res:LS.get('res',{}),hidden:LS.get('hidden',[]),sess:LS.get('sess',{}),cur:LS.get('cur',null),view:'hoc',rev:null,quiz:null,qset:{n:10,mode:'all'},edit:null,mode:'local'};
 
 /* ---------- Lưu trữ: db (đồng bộ) hoặc trình duyệt ---------- */
 let db=null,root=null;
@@ -201,6 +204,12 @@ function saveRes(r){
   else LS.set('res',S.res);
 }
 
+function saveSess(key,v){
+  if(v){v=JSON.parse(JSON.stringify(v));v.at=Date.now();S.sess[key]=v}else delete S.sess[key];
+  if(db)put('s'+key,root.collection('sessions').doc(key),v||null);else LS.set('sess',S.sess);
+}
+function storeRev(){const r=S.rev;if(!r)return;if(r.i>=r.list.length)saveSess('rev:'+r.deck,null);else saveSess('rev:'+r.deck,{deck:r.deck,list:r.list,i:r.i,ok:r.ok,again:r.again,all:r.all})}
+function storeQuiz(){const Q=S.quiz;if(!Q)return;if(Q.phase!=='q')saveSess('quiz:'+Q.deck,null);else saveSess('quiz:'+Q.deck,{deck:Q.deck,phase:'q',items:Q.items,i:Q.i})}
 async function connect(){
   try{
     const c=window.claude;if(!c||!c.use)return;
@@ -223,6 +232,11 @@ async function connect(){
       const n={};s.docs.forEach(x=>{n[x.id]={...(x.data().cards||{})}});
       Object.keys(S.prog).forEach(k=>{if(!n[k]&&local.prog[k])n[k]=S.prog[k]});
       S.prog=n;refresh();
+    },()=>{});
+    root.collection('sessions').onSnapshot(s=>{
+      if(s.metadata.fromCache&&s.empty)return;
+      S.sess=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data()}]));
+      if(S.view==='trac-nghiem'&&(!S.quiz||S.quiz.phase==='setup'))render();
     },()=>{});
     root.collection('results').onSnapshot(s=>{
       S.res=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data(),id:x.id}]));
@@ -298,9 +312,13 @@ function startRev(d,all){
   const p=S.prog[d.id]||{},t=today();
   let list=d.cards.filter(c=>all||!p[c.id]||!p[c.id].b||p[c.id].d<=t).map(c=>c.id);
   S.rev={deck:d.id,list:shuffle(list),i:0,flip:false,ok:0,again:0,all:!!all};
+  storeRev();
 }
 function vOn(m,d){
-  if(!S.rev||S.rev.deck!==d.id)startRev(d,false);
+  if(!S.rev||S.rev.deck!==d.id){
+    const sv=S.sess['rev:'+d.id],ids=new Set(d.cards.map(c=>c.id));
+    if(sv&&sv.list&&sv.i<sv.list.length){S.rev={...sv,list:sv.list.filter((x,k)=>k<sv.i||ids.has(x)),flip:false,resumed:true}}else startRev(d,false);
+  }
   const r=S.rev,c=counts(d);
   if(!d.cards.length){m.innerHTML=`<div class="sheet empty"><h2>Bộ bài chưa có câu hỏi</h2><button class="btn pri" data-a="edit" data-id="${esc(d.id)}">Thêm câu hỏi</button></div>`;return}
   if(r.i>=r.list.length){
@@ -310,7 +328,8 @@ function vOn(m,d){
   const card=d.cards.find(x=>x.id===r.list[r.i]);
   if(!card){r.i++;return vOn(m,d)}
   const b=((S.prog[d.id]||{})[card.id]||{}).b||0;
-  m.innerHTML=`<div class="qhead"><span>Thẻ ${r.i+1} / ${r.list.length}${r.all?' · ôn cả bộ':''}</span><span>${['Thẻ mới','Hộp 1','Hộp 2','Hộp 3','Hộp 4','Hộp 5'][b]}</span></div>
+  m.innerHTML=`<div class="sbar"><span class="small">${r.resumed?'Đang ôn tiếp từ lần trước · ':''}Tự lưu sau mỗi thẻ</span><button class="btn" data-a="revexit">Lưu &amp; thoát</button></div>
+  <div class="qhead"><span>Thẻ ${r.i+1} / ${r.list.length}${r.all?' · ôn cả bộ':''}</span><span>${['Thẻ mới','Hộp 1','Hộp 2','Hộp 3','Hộp 4','Hộp 5'][b]}</span></div>
   <div class="bar"><i style="width:${r.i/r.list.length*100}%"></i></div>
   <div class="sheet ruled card${r.flip?' flip':''}" id="fc" role="button" tabindex="0" aria-label="Lật thẻ" style="margin-top:12px">
     <span class="tag">${r.flip?'Đáp án':'Câu hỏi'}</span>
@@ -324,7 +343,7 @@ function rate(good){
   const r=S.rev,d=deck(),id=r.list[r.i],p=prog(d.id),x={...(p[id]||{b:0})};
   if(good){x.b=Math.min(5,(x.b||0)+1);x.d=inDays(GAP[x.b]);r.ok++}
   else{x.b=1;x.d=today();r.again++;r.list.push(id)}
-  p[id]=x;saveProg(d.id);r.i++;r.flip=false;render();
+  p[id]=x;saveProg(d.id);r.i++;r.flip=false;storeRev();render();
 }
 
 /* ---------- Trắc nghiệm ---------- */
@@ -348,7 +367,9 @@ function vThi(m,d){
     const hist=Object.values(S.res).filter(r=>r.deck===d.id).sort((a,b)=>b.at-a.at).slice(0,8);
     const last=hist[0],p=S.prog[d.id]||{},weak=d.cards.filter(c=>((p[c.id]||{}).b||0)<4).length;
     const opt=(k,v,l,dis)=>`<button type="button" data-${k}="${v}" class="${String(S.qset[k])===String(v)?'on':''}"${dis?' disabled':''}>${l}</button>`;
-    m.innerHTML=`<div class="split"><div><h2>Làm bài trắc nghiệm</h2><p class="sub">${esc(d.title)} · mỗi câu 4 đáp án, xem giải thích ngay sau khi chọn.</p>
+    const sv=S.sess['quiz:'+d.id],sd=sv&&sv.items?sv.items.filter(x=>x.pick>=0):[],sok=sd.filter(x=>x.pick===x.ans).length;
+    m.innerHTML=`${sv&&sv.items?`<div class="sheet pane resume"><div><b>Bài đang làm dở</b><div class="small">Đã làm ${sd.length}/${sv.items.length} câu, đúng ${sok} · lưu lúc ${new Date(sv.at||Date.now()).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</div></div><div class="row"><button class="btn pri" data-a="qresume">Làm tiếp</button><button class="btn" data-a="qsubmit"${sd.length?'':' disabled'}>Nộp bài</button><button class="btn ghost" data-a="qdrop">Bỏ bài này</button></div></div>`:''}
+    <div class="split"><div><h2>Làm bài trắc nghiệm</h2><p class="sub">${esc(d.title)} · mỗi câu 4 đáp án, xem giải thích ngay sau khi chọn.</p>
     <div class="sheet pane"><label>Số câu</label><div class="seg">${[10,20,30,60].map(n=>opt('n',n,n+' câu',n>d.cards.length&&n!==10)).join('')}${opt('n','all','Tất cả ('+d.cards.length+')')}</div>
     <label>Chọn câu</label><div class="seg">${opt('mode','all','Cả bộ')}${opt('mode','weak','Câu chưa thuộc ('+weak+')',!weak)}${opt('mode','wrong','Câu sai lần trước ('+(last?(last.wrong||[]).length:0)+')',!last||!(last.wrong||[]).length)}</div>
     <div style="margin-top:18px"><button class="btn pri" data-a="qstart" ${d.cards.length<2?'disabled':''}>Bắt đầu làm bài</button>${d.cards.length<2?'<p class="small">Cần ít nhất 2 câu hỏi trong bộ.</p>':''}</div></div></div>
@@ -364,7 +385,8 @@ function vThi(m,d){
     return;
   }
   const it=Q.items[Q.i],done=it.pick>=0,ok=it.pick===it.ans;
-  m.innerHTML=`<div class="qhead"><span>Câu ${Q.i+1} / ${Q.items.length}</span><span>Đúng ${Q.items.filter(x=>x.pick>=0&&x.pick===x.ans).length}</span></div>
+  m.innerHTML=`<div class="sbar"><span class="small">Tự lưu sau mỗi câu</span><button class="btn" data-a="qexit">Lưu &amp; thoát</button></div>
+  <div class="qhead"><span>Câu ${Q.i+1} / ${Q.items.length}</span><span>Đúng ${Q.items.filter(x=>x.pick>=0&&x.pick===x.ans).length}</span></div>
   <div class="bar"><i style="width:${(Q.i+(done?1:0))/Q.items.length*100}%"></i></div>
   <div class="sheet ruled qtext" style="margin-top:12px">${esc(it.q)}</div>
   <div class="opts">${it.opts.map((o,k)=>`<button class="opt${done&&k===it.ans?' right':''}${done&&k===it.pick&&!ok?' wrong':''}" data-pick="${k}"${done?' disabled':''}><b>${'ABCD'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>
@@ -377,10 +399,10 @@ function pick(k){
   it.pick=k;
   const p=prog(Q.deck),x={...(p[it.id]||{b:0})};
   if(k!==it.ans){x.b=1;x.d=today()}else if(!x.b){x.b=1;x.d=inDays(1)}
-  p[it.id]=x;saveProg(Q.deck);render();
+  p[it.id]=x;saveProg(Q.deck);storeQuiz();render();
 }
 function finish(){
-  const Q=S.quiz;Q.phase='done';
+  const Q=S.quiz;Q.phase='done';saveSess('quiz:'+Q.deck,null);
   const sc=Q.items.filter(x=>x.pick===x.ans).length;
   saveRes({id:rid(),deck:Q.deck,score:sc,total:Q.items.length,at:Date.now(),wrong:Q.items.filter(x=>x.pick!==x.ans).map(x=>x.id)});
   render();
@@ -455,10 +477,15 @@ $('#main').addEventListener('click',e=>{
   if(a==='flip'){S.rev.flip=true;render()}
   else if(a==='good'||a==='again')rate(a==='good');
   else if(a==='revall'){startRev(d,true);render()}
-  else if(a==='qstart'){const items=buildQuiz(d);if(!items.length){toast('Không có câu nào phù hợp lựa chọn này.');return}S.quiz={deck:d.id,phase:'q',items,i:0};render()}
-  else if(a==='qnext'){const Q=S.quiz;if(Q.i+1<Q.items.length){Q.i++;render()}else finish();window.scrollTo({top:0})}
+  else if(a==='revexit'){const r=S.rev;storeRev();S.rev=null;toast(r.i?'Đã lưu '+r.i+' thẻ đã ôn. Lần sau sẽ ôn tiếp từ thẻ '+(r.i+1)+'.':'Đã lưu. Lần sau sẽ ôn tiếp.');location.hash='hoc'}
+  else if(a==='qexit'){const Q=S.quiz;storeQuiz();S.quiz=null;toast('Đã lưu bài làm dở ('+Q.items.filter(x=>x.pick>=0).length+'/'+Q.items.length+' câu).');render();window.scrollTo({top:0})}
+  else if(a==='qresume'){const sv=S.sess['quiz:'+d.id];if(!sv)return;S.quiz={...JSON.parse(JSON.stringify(sv)),deck:d.id,phase:'q'};const Q=S.quiz;if(Q.items[Q.i]&&Q.items[Q.i].pick>=0&&Q.i+1<Q.items.length&&Q.items.slice(Q.i+1).some(x=>x.pick<0))Q.i=Q.items.findIndex((x,k)=>k>Q.i&&x.pick<0);render()}
+  else if(a==='qsubmit'){const sv=S.sess['quiz:'+d.id];if(!sv)return;const items=sv.items.filter(x=>x.pick>=0);if(!items.length)return;S.quiz={deck:d.id,phase:'q',items:JSON.parse(JSON.stringify(items)),i:items.length-1};finish()}
+  else if(a==='qdrop'){const sv=S.sess['quiz:'+d.id];saveSess('quiz:'+d.id,null);render();toast('Đã bỏ bài làm dở',()=>{saveSess('quiz:'+d.id,sv);render()})}
+  else if(a==='qstart'){const items=buildQuiz(d);if(!items.length){toast('Không có câu nào phù hợp lựa chọn này.');return}S.quiz={deck:d.id,phase:'q',items,i:0};storeQuiz();render()}
+  else if(a==='qnext'){const Q=S.quiz;if(Q.i+1<Q.items.length){Q.i++;storeQuiz();render()}else finish();window.scrollTo({top:0})}
   else if(a==='qagain'){S.quiz=null;render()}
-  else if(a==='qwrong'){const ids=S.quiz.items.filter(x=>x.pick!==x.ans).map(x=>x.id);S.quiz={deck:d.id,phase:'q',i:0,items:shuffle(buildAll(d).filter(x=>ids.includes(x.id)))};render()}
+  else if(a==='qwrong'){const ids=S.quiz.items.filter(x=>x.pick!==x.ans).map(x=>x.id);S.quiz={deck:d.id,phase:'q',i:0,items:shuffle(buildAll(d).filter(x=>ids.includes(x.id)))};storeQuiz();render()}
   else if(a==='newdeck')openEdit(null);
   else if(a==='edit')openEdit(id);
   else if(a==='open'){S.cur=id;LS.set('cur',id);S.rev=null;location.hash='hoc';renderPicker()}
