@@ -639,9 +639,9 @@ $('#main').addEventListener('change',async e=>{
     const str=v=>typeof v==='string'?v.slice(0,4000):'';
     let n=0,k=0;
     for(const x of data){
-      if(!x||!Array.isArray(x.cards))continue;
+      if(!x||!(Array.isArray(x.cards)||Array.isArray(x.from)))continue;
       const from=Array.isArray(x.from)?x.from.filter(i=>/^[\w-]{1,60}$/.test(i)).slice(0,50):null;
-      const cards=x.cards.filter(c=>c&&str(c.q)&&str(c.a)).map(c=>{const o={id:str(c.id)||rid(),q:str(c.q),a:str(c.a),w:Array.isArray(c.w)?c.w.map(str).filter(Boolean).slice(0,6):[]};if(c.ex)o.ex=str(c.ex);if(Array.isArray(c.o)&&c.o.length<=6)o.o=c.o.map(str);return o});
+      const cards=(x.cards||[]).filter(c=>c&&str(c.q)&&str(c.a)).map(c=>{const o={id:str(c.id)||rid(),q:str(c.q),a:str(c.a),w:Array.isArray(c.w)?c.w.map(str).filter(Boolean).slice(0,6):[]};if(c.ex)o.ex=str(c.ex);if(Array.isArray(c.o)&&c.o.length<=6)o.o=c.o.map(str);return o});
       if(!cards.length&&!(from&&from.length))continue;
       const id=/^[\w-]{1,60}$/.test(x.id||'')?x.id:rid(),dk={id,title:str(x.title)||'Bộ bài nhập',notes:str(x.notes),cards,updated:Date.now()+n};
       if(from)dk.from=from;if(x.part===true)dk.part=true;
