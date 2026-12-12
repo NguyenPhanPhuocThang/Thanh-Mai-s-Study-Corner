@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Thanh Mai's study corner</title>
 <meta name="claude:search" content="Ứng dụng ôn thi viên chức y tế môn Kiến thức chung về Luật Khám bệnh, chữa bệnh 2023, Luật Bảo hiểm y tế sửa đổi, Nghị định 115/2020 và Luật Viên chức 2025, ôn bằng thẻ ghi nhớ và làm bài trắc nghiệm 4 đáp án có chấm điểm. Dùng được trên máy tính và điện thoại, giao diện hồng đậm và trắng với nền trái tim mờ. Giống flashcard Anki hoặc phần mềm thi thử trắc nghiệm.">
+<script>try{if(/github\.io$/.test(location.hostname)&&!localStorage.getItem('gob.fbu'))document.documentElement.classList.add('gated')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -144,10 +145,15 @@ textarea{resize:vertical;line-height:1.5}
 @media(max-width:560px){.ec{grid-template-columns:minmax(0,1fr) auto}.ec .q{grid-column:1}.ec .a,.ec .w,.ec .x{grid-column:1/3}}
 .ec input{min-height:42px}
 .empty{text-align:center;padding:44px 20px}
-#gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#3d0d24a6}
+html.gated header,html.gated main{display:none}
+#gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px 16px;overflow-y:auto}
 #gate[hidden]{display:none}
-.gcard{position:relative;width:min(100%,420px);background:var(--paper);color:var(--ink);border-radius:24px;padding:84px 26px 22px;text-align:center;box-shadow:0 24px 60px #1a050f66;margin-top:70px}
-.gcard img{position:absolute;left:50%;top:-78px;height:150px;width:auto;transform:translateX(-50%) rotate(5deg);filter:drop-shadow(0 6px 12px #0005)}
+html.gated #gate{display:grid}
+.gwrap{width:min(100%,420px);display:flex;flex-direction:column;align-items:center}
+.gbrand{margin:0 0 96px;font-size:clamp(28px,6vw,40px);line-height:1.15;font-weight:800;letter-spacing:-.02em;color:var(--hiT);text-align:center}
+.gbrand span{display:inline-block;background:var(--blue);color:#fff;padding:0 10px;border-radius:10px;margin-top:4px}
+.gcard{position:relative;width:100%;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:84px 26px 24px;text-align:center;box-shadow:0 20px 50px #5a0f3026}
+.gcard img{position:absolute;left:50%;top:-82px;height:156px;width:auto;transform:translateX(-50%) rotate(5deg);filter:drop-shadow(0 6px 12px #5a0f3055)}
 .gcard h2{margin:0 0 8px}
 .gcard p{margin:0 0 18px;color:var(--mute)}
 .gcard .small{margin:12px 0 0;font-size:13px}
@@ -193,14 +199,16 @@ textarea{resize:vertical;line-height:1.5}
   <div class="stats"><div class="wrap" id="stats"></div></div>
 </header>
 <main class="wrap" id="main"><p class="sub">Đang mở…</p></main>
-<div id="gate" hidden><div class="gcard" role="dialog" aria-modal="true" aria-labelledby="gt">
+<div id="gate" hidden><div class="gwrap">
+<p class="gbrand">Thanh Mai&#39;s <span>study corner</span></p>
+<div class="gcard" role="main" aria-labelledby="gt">
   <img src="sticker.png" alt="" width="204" height="308">
   <h2 id="gt">Chào cục dàng!</h2>
   <p>Đăng nhập bằng tài khoản Google để lưu bài và học tiếp trên cả máy tính lẫn điện thoại.</p>
   <button id="gbtn" class="gbtn" type="button"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>Đăng nhập bằng Google</span></button>
   <p class="small" id="gmsg" role="status"></p>
   <p class="small">Nếu đang mở trong Zalo hoặc Messenger, hãy mở bằng Safari hoặc Chrome.</p>
-</div></div>
+</div></div></div>
 <div id="toast" role="status"><span id="tmsg"></span><button id="tbtn" type="button">Hoàn tác</button></div>
 
 <script>
@@ -315,7 +323,7 @@ async function connectFB(){
 const GERR={'auth/network-request-failed':'Không có mạng, em thử lại nhé.','auth/unauthorized-domain':'Trang này chưa được cho phép đăng nhập trong Firebase.','auth/operation-not-allowed':'Đăng nhập Google chưa được bật trong Firebase.','auth/configuration-not-found':'Đăng nhập Google chưa được bật trong Firebase.'};
 function gate(st,msg){
   const g=$('#gate'),b=$('#gbtn');
-  document.querySelector('header').inert=!!st;$('#main').inert=!!st;
+  document.documentElement.classList.toggle('gated',!!st);
   if(!st){g.hidden=true;return}
   g.hidden=false;
   b.disabled=st==='check'||st==='busy';
