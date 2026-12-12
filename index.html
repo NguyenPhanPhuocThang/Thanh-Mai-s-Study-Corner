@@ -244,7 +244,7 @@ function saveSess(key,v){
 function storeRev(){const r=S.rev;if(!r)return;if(r.i>=r.list.length)saveSess('rev:'+r.deck,null);else saveSess('rev:'+r.deck,{deck:r.deck,list:r.list,i:r.i,ok:r.ok,again:r.again,all:r.all,tag:r.tag||''})}
 function storeQuiz(){const Q=S.quiz;if(!Q)return;if(Q.phase!=='q')saveSess('quiz:'+Q.deck,null);else saveSess('quiz:'+Q.deck,{deck:Q.deck,phase:'q',items:Q.items,i:Q.i})}
 /* Firebase: chỉ dùng khi mở ngoài Claude (ví dụ GitHub Pages). Điền cấu hình web app của Firebase vào đây. */
-const FB_CONFIG=null;
+const FB_CONFIG={apiKey:"AIzaSyDGFA61WdsHQ4wrtZcYtR8h3o1L-D8UXP4",authDomain:"thanh-mai-study.firebaseapp.com",projectId:"thanh-mai-study",storageBucket:"thanh-mai-study.firebasestorage.app",messagingSenderId:"884952542624",appId:"1:884952542624:web:c8c3af75eea7b64a8388c5"};
 const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let fbAuth=null;
 async function connect(){
@@ -286,7 +286,7 @@ function attach(d,path){
         if(s.empty&&Object.keys(local.own).length){Object.values(local.own).forEach(x=>saveDeck(x));return}}
       S.own=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data(),id:x.id}]));
       refresh();
-    },()=>{clearTimeout(timer);S.mode='err';db=null;renderStats()});
+    },e=>{clearTimeout(timer);S.mode=e&&e.code==='permission-denied'&&fbAuth?'deny':'err';db=null;renderStats()});
     let pfirst=true;
     root.collection('progress').onSnapshot(s=>{
       if(s.metadata.fromCache&&s.empty)return;
@@ -347,7 +347,7 @@ function renderPicker(){
   $('#deck').innerHTML=all.length?all.map(x=>`<option value="${esc(x.id)}"${d&&x.id===d.id?' selected':''}>${esc(x.title)}${x.sample?' (có sẵn)':''}</option>`).join(''):'<option>Chưa có bộ bài</option>';
 }
 function renderStats(){
-  const d=deck(),m={local:'Đang lưu trên trình duyệt này',wait:'Đang kết nối…',slow:'Chưa kết nối được, dữ liệu có thể chưa mới',sync:'Đã đồng bộ giữa máy tính và điện thoại',err:'Mất kết nối, đang lưu tạm trên trình duyệt',login:'Đang lưu trên trình duyệt này'}[S.mode]+(S.mode==='login'?' <button type="button" class="link" id="fbin">Đăng nhập Google để đồng bộ</button>':fbAuth&&S.mode==='sync'?(S.user?' · '+esc(S.user):'')+' <button type="button" class="link" id="fbout">Đăng xuất</button>':'');
+  const d=deck(),m={local:'Đang lưu trên trình duyệt này',wait:'Đang kết nối…',slow:'Chưa kết nối được, dữ liệu có thể chưa mới',sync:'Đã đồng bộ giữa máy tính và điện thoại',err:'Mất kết nối, đang lưu tạm trên trình duyệt',deny:'Firebase chưa cho phép lưu (kiểm tra Rules), đang lưu tạm trên trình duyệt',login:'Đang lưu trên trình duyệt này'}[S.mode]+(S.mode==='login'?' <button type="button" class="link" id="fbin">Đăng nhập Google để đồng bộ</button>':fbAuth&&S.mode==='sync'?(S.user?' · '+esc(S.user):'')+' <button type="button" class="link" id="fbout">Đăng xuất</button>':'');
   if(!d){$('#stats').innerHTML=`<span id="sync">${m}</span>`;return}
   const c=counts(d);
   $('#stats').innerHTML=`<span><b>${c.n}</b> thẻ</span><span><b>${c.due}</b> cần ôn hôm nay</span><span><b>${c.known}</b> đã thuộc</span><span id="sync">${m}</span>`;
