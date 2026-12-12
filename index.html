@@ -261,7 +261,16 @@ function saveSess(key,v){
   if(v){v=JSON.parse(JSON.stringify(v));v.at=Date.now();S.sess[key]=v}else delete S.sess[key];
   if(db)put('s'+key,root.collection('sessions').doc(key),v||null);else LS.set('sess',S.sess);
 }
-function storeRev(){const r=S.rev;if(!r)return;if(r.i>=r.list.length)saveSess('rev:'+r.deck,null);else saveSess('rev:'+r.deck,{deck:r.deck,list:r.list,i:r.i,ok:r.ok,again:r.again,all:r.all,tag:r.tag||''})}
+function storeRev(){const r=S.rev;if(!r)return;if(r.i>=r.list.length)saveSess('rev:'+r.deck,null);else{saveSess('rev:'+r.deck,{deck:r.deck,list:r.list,i:r.i,ok:r.ok,again:r.again,all:r.all,tag:r.tag||''});r.at=S.sess['rev:'+r.deck].at}}
+/* Lượt ôn trên máy khác mới hơn thì đi theo máy đó, để máy tính và điện thoại cùng ở một thẻ. */
+function syncRev(){
+  const r=S.rev;if(!r)return;
+  const sv=S.sess['rev:'+r.deck];
+  if(sv&&sv.list&&sv.i<sv.list.length&&(sv.at||0)>(r.at||0)){
+    S.rev={...sv,flip:false,resumed:true};
+    if(S.view==='hoc'||S.view==='on-tap')revRender();
+  }
+}
 function storeQuiz(){const Q=S.quiz;if(!Q)return;if(Q.phase!=='q')saveSess('quiz:'+Q.deck,null);else saveSess('quiz:'+Q.deck,{deck:Q.deck,phase:'q',items:Q.items,i:Q.i})}
 /* Firebase: chỉ dùng khi mở ngoài Claude (ví dụ GitHub Pages). Điền cấu hình web app của Firebase vào đây. */
 const FB_CONFIG={apiKey:"AIzaSyDGFA61WdsHQ4wrtZcYtR8h3o1L-D8UXP4",authDomain:"thanh-mai-study.firebaseapp.com",projectId:"thanh-mai-study",storageBucket:"thanh-mai-study.firebasestorage.app",messagingSenderId:"884952542624",appId:"1:884952542624:web:c8c3af75eea7b64a8388c5"};
@@ -334,6 +343,7 @@ function attach(d,path){
     root.collection('sessions').onSnapshot(s=>{
       if(s.metadata.fromCache&&s.empty)return;
       S.sess=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data()}]));
+      syncRev();
       if(S.view==='trac-nghiem'&&(!S.quiz||S.quiz.phase==='setup'))render();
     },()=>{});
     root.collection('results').onSnapshot(s=>{
@@ -425,11 +435,12 @@ function hCards(d){
 }
 
 /* ---------- Ôn tập (thẻ ghi nhớ) ---------- */
-function startRev(d,all){
+function startRev(d,all,save){
   const p=S.prog[d.id]||{},t=today();
   let list=d.cards.filter(c=>all||!p[c.id]||!p[c.id].b||p[c.id].d<=t).map(c=>c.id);
-  S.rev={deck:d.id,list:shuffle(list),i:0,flip:false,ok:0,again:0,all:!!all};
-  storeRev();
+  S.rev={deck:d.id,list:shuffle(list),i:0,flip:false,ok:0,again:0,all:!!all,at:0};
+  /* Lượt tự tạo khi mở trang chưa lưu ngay, để không đè lượt đang ôn dở trên máy khác. */
+  if(save)storeRev();
 }
 function vOn(m,d,inline){
   if(!S.rev||S.rev.deck!==d.id){
@@ -597,7 +608,7 @@ $('#main').addEventListener('click',e=>{
   if(a==='flip'){S.rev.flip=true;revRender()}
   else if(a==='hmore'){S.hlim+=30;hCards(d)}
   else if(a==='good'||a==='again')rate(a==='good');
-  else if(a==='revall'){startRev(d,true);render()}
+  else if(a==='revall'){startRev(d,true,true);render()}
   else if(a==='revsel'){const p=S.prog[d.id]||{},ids=d.cards.filter(x=>stOf((p[x.id]||{}).b||0)===S.hf).map(x=>x.id);S.rev={deck:d.id,list:shuffle(ids),i:0,flip:false,ok:0,again:0,all:true,tag:{new:'thẻ chưa học',learning:'thẻ đang nhớ',known:'thẻ đã thuộc'}[S.hf]};storeRev();location.hash='on-tap'}
   else if(a==='revexit'){const r=S.rev;storeRev();S.rev=null;toast(r.i?'Đã lưu '+r.i+' thẻ đã ôn. Lần sau sẽ ôn tiếp từ thẻ '+(r.i+1)+'.':'Đã lưu. Lần sau sẽ ôn tiếp.');location.hash='hoc'}
   else if(a==='qexit'){const Q=S.quiz;storeQuiz();S.quiz=null;toast('Đã lưu bài làm dở ('+Q.items.filter(x=>x.pick>=0).length+'/'+Q.items.length+' câu).');render();window.scrollTo({top:0})}
