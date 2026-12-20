@@ -235,7 +235,7 @@ function mirror(){if(LP==='gob.')return;clearTimeout(mt);mt=setTimeout(()=>{LS.s
 function loadLocal(){Object.assign(S,{own:LS.get('own',{}),prog:LS.get('prog',{}),res:LS.get('res',{}),hidden:LS.get('hidden',[]),sess:LS.get('sess',{}),cur:LS.get('cur',null),rev:null,quiz:null});renderPicker();render()}
 
 /* ---------- Trạng thái ---------- */
-const S={own:LS.get('own',{}),prog:LS.get('prog',{}),res:LS.get('res',{}),hidden:LS.get('hidden',[]),sess:LS.get('sess',{}),cur:LS.get('cur',null),view:'hoc',rev:null,quiz:null,qset:{n:10,mode:'all'},hf:'all',hlim:30,shown:'',edit:null,mode:'local'};
+const S={own:LS.get('own',{}),prog:LS.get('prog',{}),res:LS.get('res',{}),hidden:LS.get('hidden',[]),sess:LS.get('sess',{}),cur:LS.get('cur',null),view:'hoc',rev:null,quiz:null,qset:{n:10,mode:'all'},hf:'all',hlim:30,shown:'',edit:null,mode:'local',shared:{}};
 
 /* ---------- Lưu trữ: db (đồng bộ) hoặc trình duyệt ---------- */
 let db=null,root=null;
@@ -291,7 +291,7 @@ function storeQuiz(){const Q=S.quiz;if(!Q)return;if(Q.phase!=='q')saveSess('quiz
 /* Firebase: chỉ dùng khi mở ngoài Claude (ví dụ GitHub Pages). Điền cấu hình web app của Firebase vào đây. */
 const FB_CONFIG={apiKey:"AIzaSyDGFA61WdsHQ4wrtZcYtR8h3o1L-D8UXP4",authDomain:"thanh-mai-study.firebaseapp.com",projectId:"thanh-mai-study",storageBucket:"thanh-mai-study.firebasestorage.app",messagingSenderId:"884952542624",appId:"1:884952542624:web:c8c3af75eea7b64a8388c5"};
 const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-let fbAuth=null;
+let fbAuth=null,fbs=null;
 async function connect(){
   try{
     const c=window.claude;
@@ -314,7 +314,9 @@ async function connectFB(){
   fbAuth.onAuthStateChanged(u=>{
     if(u&&!on){on=true;S.user=u.email||u.displayName||'';
       if(!fbu||fbu.uid!==u.uid){fbu={uid:u.uid,email:S.user};try{localStorage.setItem('gob.fbu',JSON.stringify(fbu))}catch(e){}LP='gob.u.'+u.uid+'.';loadLocal()}
-      gate(null);attach(fs,'users/'+u.uid)}
+      gate(null);attach(fs,'users/'+u.uid);fbs=fs;
+      /* Bộ đề chung: chỉ những email có trong Rules của Firebase mới đọc được. */
+      fs.collection('shared_decks').onSnapshot(s=>{S.shared=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data(),id:x.id}]));refresh()},()=>{S.shared={}})}
     else if(!u){
       if(fbu){fbu=null;try{localStorage.removeItem('gob.fbu')}catch(e){}}
       if(on){location.reload();return}
@@ -381,12 +383,14 @@ function attach(d,path){
 /* Bộ gộp (from: danh sách bộ con) lấy câu hỏi từ các bộ con; bộ con (part) không hiện riêng. */
 let DC={k:null,v:[]};
 function decks(){
-  const k=Object.values(S.own).map(d=>d.id+':'+(d.updated||0)).join()+'|'+S.hidden.join();
+  const k=Object.values(S.own).map(d=>d.id+':'+(d.updated||0)).join()+'|'+Object.values(S.shared).map(d=>d.id+':'+(d.updated||0)).join()+'|'+S.hidden.join();
   if(DC.k===k)return DC.v;
   const own=Object.values(S.own).filter(d=>!d.part).sort((a,b)=>(b.updated||0)-(a.updated||0))
     .map(d=>Array.isArray(d.from)?{...d,cards:d.from.flatMap(i=>(S.own[i]&&S.own[i].cards)||[]),ref:true}:d);
+  const sh=Object.values(S.shared).filter(d=>!d.part&&!S.own[d.id]&&!S.hidden.includes(d.id)).sort((a,b)=>(b.updated||0)-(a.updated||0))
+    .map(d=>Array.isArray(d.from)?{...d,cards:d.from.flatMap(i=>(S.shared[i]&&S.shared[i].cards)||[]),ref:true,sample:true,shared:true}:{...d,sample:true,shared:true});
   const sm=SAMPLES.filter(s=>!S.own[s.id]&&!S.hidden.includes(s.id)).map(s=>({...s,sample:true}));
-  DC={k,v:[...own,...sm]};return DC.v;
+  DC={k,v:[...own,...sh,...sm]};return DC.v;
 }
 function deck(){const all=decks();return all.find(d=>d.id===S.cur)||all[0]||null}
 const prog=id=>S.prog[id]||(S.prog[id]={});
@@ -417,7 +421,7 @@ function notesHTML0(t){
 /* ---------- Khung chung ---------- */
 function renderPicker(){
   const all=decks(),d=deck();
-  $('#deck').innerHTML=all.length?all.map(x=>`<option value="${esc(x.id)}"${d&&x.id===d.id?' selected':''}>${esc(x.title)}${x.sample?' (có sẵn)':''}</option>`).join(''):'<option>Chưa có bộ bài</option>';
+  $('#deck').innerHTML=all.length?all.map(x=>`<option value="${esc(x.id)}"${d&&x.id===d.id?' selected':''}>${esc(x.title)}${x.shared?'':x.sample?' (có sẵn)':''}</option>`).join(''):'<option>Chưa có bộ bài</option>';
 }
 function renderStats(){
   const d=deck(),m={local:'Đang lưu trên trình duyệt này',wait:'Đang đồng bộ…',slow:'Chưa kết nối được, dữ liệu có thể chưa mới',sync:'Đã đồng bộ giữa máy tính và điện thoại',err:'Mất kết nối, đang lưu tạm trên trình duyệt',deny:'Firebase chưa cho phép lưu (kiểm tra Rules), đang lưu tạm trên trình duyệt',login:'Chưa đăng nhập'}[S.mode]+(fbAuth&&S.mode==='sync'?(S.user?' · '+esc(S.user):'')+' <button type="button" class="link" id="fbout">Đăng xuất</button>':'');
@@ -581,9 +585,9 @@ function vBo(m){
   m.innerHTML=`<h2>Bộ bài của em</h2><p class="sub">Mỗi bộ bài gồm ghi chú bài học và các câu hỏi để ôn tập, làm trắc nghiệm.</p>
   <div class="row" style="margin-bottom:14px"><button class="btn hi" data-a="import">Nhập bộ bài từ file</button><span class="small">File .json em gửi, bộ bài sẽ lưu vào tài khoản đang đăng nhập.</span></div>
   <input type="file" id="impf" accept=".json,application/json" hidden>
-  <div class="decks"><button class="sheet new" data-a="newdeck">+ Tạo bộ bài mới</button>${all.map(d=>{const c=counts(d);return `<div class="sheet deck"><h3>${esc(d.title)}${d.sample?'<span class="pill">Có sẵn</span>':''}</h3>
+  <div class="decks"><button class="sheet new" data-a="newdeck">+ Tạo bộ bài mới</button>${all.map(d=>{const c=counts(d);return `<div class="sheet deck"><h3>${esc(d.title)}${d.shared?'<span class="pill">Bộ chung</span>':d.sample?'<span class="pill">Có sẵn</span>':''}</h3>
   <div class="meta">${c.n} thẻ · ${c.known} đã thuộc · ${c.due} cần ôn</div><div class="bar"><i class="ok" style="width:${c.n?c.known/c.n*100:0}%"></i></div>
-  <div class="row"><button class="btn pri" data-a="open" data-id="${esc(d.id)}">Học</button>${d.ref?'':`<button class="btn" data-a="edit" data-id="${esc(d.id)}">Sửa</button>`}<button class="btn ghost" data-a="del" data-id="${esc(d.id)}">${d.sample?'Ẩn':'Xóa'}</button></div></div>`}).join('')}</div>
+  <div class="row"><button class="btn pri" data-a="open" data-id="${esc(d.id)}">Học</button>${d.ref||d.shared?'':`<button class="btn" data-a="edit" data-id="${esc(d.id)}">Sửa</button>`}${fbAuth&&!d.sample?`<button class="btn" data-a="share" data-id="${esc(d.id)}">${S.shared[d.id]?'Cập nhật chia sẻ':'Chia sẻ'}</button>`:''}${(d.shared&&d.by&&d.by===S.user)||(!d.sample&&S.shared[d.id])?`<button class="btn" data-a="unshare" data-id="${esc(d.id)}">Gỡ chia sẻ</button>`:''}<button class="btn ghost" data-a="del" data-id="${esc(d.id)}">${d.sample?'Ẩn':'Xóa'}</button></div></div>`}).join('')}</div>
   ${S.hidden.length?`<p class="small" style="margin-top:16px">Đã ẩn ${S.hidden.length} bộ có sẵn. <button class="btn ghost" data-a="unhide">Hiện lại</button></p>`:''}`;
 }
 function vEdit(m){
@@ -625,6 +629,15 @@ function saveEdit(){
 
 /* ---------- Thông báo + hoàn tác ---------- */
 let tt,undoFn=null;
+async function shareDeck(id,on){
+  if(!fbs){toast('Cần đăng nhập Google để chia sẻ');return}
+  const src=on?S.own:S.shared,d=src[id];if(!d)return;
+  const ids=[id,...(Array.isArray(d.from)?d.from.filter(i=>src[i]):[])],col=fbs.collection('shared_decks'),b=fbs.batch();
+  ids.forEach(i=>{if(on){const x=JSON.parse(JSON.stringify(src[i]));delete x.id;x.by=S.user;x.updated=Date.now();b.set(col.doc(i),x)}else b.delete(col.doc(i))});
+  toast(on?'Đang chia sẻ…':'Đang gỡ…');
+  try{await b.commit();toast(on?'Đã chia sẻ “'+d.title+'”: ai trong danh sách đăng nhập là thấy':'Đã gỡ chia sẻ “'+d.title+'”')}
+  catch(e){toast(e&&e.code==='permission-denied'?'Email này chưa có quyền chia sẻ bộ đề':'Chưa chia sẻ được, em thử lại nhé')}
+}
 function toast(msg,undo){
   $('#tmsg').textContent=msg;undoFn=undo||null;$('#tbtn').style.display=undo?'':'none';
   $('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),undo?7000:3000);
@@ -682,11 +695,12 @@ $('#main').addEventListener('click',e=>{
   else if(a==='qwrong'){const ids=S.quiz.items.filter(x=>x.pick!==x.ans).map(x=>x.id);S.quiz={deck:d.id,phase:'q',i:0,items:shuffle(buildAll(d).filter(x=>ids.includes(x.id)))};storeQuiz();render()}
   else if(a==='newdeck')openEdit(null);
   else if(a==='import')$('#impf').click();
+  else if(a==='share'||a==='unshare')shareDeck(id,a==='share');
   else if(a==='edit')openEdit(id);
   else if(a==='open'){S.cur=id;LS.set('cur',id);S.rev=null;location.hash='hoc';renderPicker()}
   else if(a==='del'){
     const x=decks().find(z=>z.id===id);if(!x)return;
-    if(x.sample){S.hidden.push(id);LS.set('hidden',S.hidden);toast('Đã ẩn bộ có sẵn',()=>{S.hidden=S.hidden.filter(h=>h!==id);LS.set('hidden',S.hidden);refresh()})}
+    if(x.sample){S.hidden.push(id);LS.set('hidden',S.hidden);toast('Đã ẩn “'+x.title+'”',()=>{S.hidden=S.hidden.filter(h=>h!==id);LS.set('hidden',S.hidden);refresh()})}
     else{const ids=[id,...(x.ref?S.own[id].from.filter(i=>S.own[i]):[])],copy=ids.map(i=>JSON.parse(JSON.stringify(S.own[i])));ids.forEach(removeDeck);toast('Đã xóa “'+x.title+'”',()=>{copy.forEach(c=>saveDeck(c));refresh()})}
     refresh();
   }
